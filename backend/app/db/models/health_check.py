@@ -112,7 +112,12 @@ class HealthCheckResult(Base):
     threshold_warning: Mapped[float | None] = mapped_column(Float)
     threshold_critical: Mapped[float | None] = mapped_column(Float)
     reason_code: Mapped[str | None] = mapped_column(String(64))
-    reason_message: Mapped[str | None] = mapped_column(String(500))
+    reason_message: Mapped[str | None] = mapped_column(Text)
+    description: Mapped[str | None] = mapped_column(Text)
+    recommendation: Mapped[str | None] = mapped_column(Text)
+    expected_threshold: Mapped[str | None] = mapped_column(Text)
+    executed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
     details: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
     )

@@ -16,6 +16,7 @@ TlsMode = Literal["disable", "prefer", "require", "verify-full"]
 ConnectionStatus = Literal["UNKNOWN", "CONNECTED", "FAILED"]
 DataSource = Literal["mock", "live"]
 CredentialType = Literal["password", "secret_reference", "none"]
+HealthStatus = Literal["HEALTHY", "WARNING", "CRITICAL", "UNKNOWN", "NOT_APPLICABLE"]
 
 
 def _clean_text(value: str, *, field_label: str, max_length: int) -> str:
@@ -232,6 +233,8 @@ class DatabaseProfileResponse(APIModel):
     last_server_version: str | None
     last_connection_error_code: str | None
     last_connection_error_message: str | None
+    last_status: HealthStatus
+    last_checked_at: datetime | None
     is_demo: bool
     is_read_only: bool
     created_at: datetime
@@ -270,6 +273,8 @@ class DatabaseProfileResponse(APIModel):
             last_server_version=profile.last_server_version,
             last_connection_error_code=profile.last_connection_error_code,
             last_connection_error_message=profile.last_connection_error_message,
+            last_status=profile.last_status,  # type: ignore[arg-type]
+            last_checked_at=profile.last_checked_at,
             is_demo=is_demo,
             is_read_only=is_demo,
             created_at=profile.created_at,

@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "DB Sentinel API"
-    app_version: str = "0.2.0"
+    app_version: str = "0.3.0"
     app_env: Environment = "development"
     api_prefix: str = "/api"
     log_level: str = "INFO"
@@ -44,6 +44,18 @@ class Settings(BaseSettings):
     allowed_database_hosts: str = "localhost,127.0.0.1,::1"
     allowed_database_ports: str = "5432"
     connection_timeout_seconds: float = Field(default=5.0, ge=1.0, le=30.0)
+
+    # Health check engine: statement timeout, thresholds, and WAL retention limits.
+    health_check_statement_timeout_ms: int = Field(default=5000, ge=100, le=60000)
+    connection_utilization_warn_pct: float = Field(default=70.0, ge=0.0, le=100.0)
+    connection_utilization_critical_pct: float = Field(default=85.0, ge=0.0, le=100.0)
+    long_running_query_warn_seconds: float = Field(default=60.0, ge=1.0, le=86400.0)
+    long_running_query_critical_seconds: float = Field(default=300.0, ge=1.0, le=86400.0)
+    blocking_session_critical_seconds: float = Field(default=300.0, ge=1.0, le=86400.0)
+    replication_lag_warn_seconds: float = Field(default=30.0, ge=1.0, le=86400.0)
+    replication_lag_critical_seconds: float = Field(default=120.0, ge=1.0, le=86400.0)
+    replication_wal_retention_warn_bytes: int = Field(default=1024**3, ge=1)
+    replication_wal_retention_critical_bytes: int = Field(default=5 * 1024**3, ge=1)
 
     @field_validator("log_level")
     @classmethod
@@ -86,6 +98,39 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Set POSTGRES_PASSWORD (and the other POSTGRES_* variables) or DATABASE_URL"
             )
+        return self
+
+    @model_validator(mode="after")
+    def validate_health_check_thresholds(self) -> "Settings":
+        pairs = (
+            (
+                "CONNECTION_UTILIZATION_WARN_PCT",
+                self.connection_utilization_warn_pct,
+                "CONNECTION_UTILIZATION_CRITICAL_PCT",
+                self.connection_utilization_critical_pct,
+            ),
+            (
+                "LONG_RUNNING_QUERY_WARN_SECONDS",
+                self.long_running_query_warn_seconds,
+                "LONG_RUNNING_QUERY_CRITICAL_SECONDS",
+                self.long_running_query_critical_seconds,
+            ),
+            (
+                "REPLICATION_LAG_WARN_SECONDS",
+                self.replication_lag_warn_seconds,
+                "REPLICATION_LAG_CRITICAL_SECONDS",
+                self.replication_lag_critical_seconds,
+            ),
+            (
+                "REPLICATION_WAL_RETENTION_WARN_BYTES",
+                self.replication_wal_retention_warn_bytes,
+                "REPLICATION_WAL_RETENTION_CRITICAL_BYTES",
+                self.replication_wal_retention_critical_bytes,
+            ),
+        )
+        for warn_name, warn_value, critical_name, critical_value in pairs:
+            if warn_value >= critical_value:
+                raise ValueError(f"{warn_name} must be lower than {critical_name}")
         return self
 
     @property
