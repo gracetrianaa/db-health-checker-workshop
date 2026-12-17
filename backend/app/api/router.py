@@ -1,0 +1,8 @@
+from fastapi import APIRouter
+
+from app.api.routes import databases, health, overview
+
+api_router = APIRouter()
+api_router.include_router(health.router, tags=["system"])
+api_router.include_router(overview.router, tags=["overview"])
+api_router.include_router(databases.router, prefix="/databases", tags=["databases"])
